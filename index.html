@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>みんなでワイワイおみくじアプリ (PC版)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>🔮 ワイワイおみくじ <span class="pc-badge">FOR PC</span></h1>
+            <button id="view-trophy-btn" class="icon-btn">🏆 獲得称号図鑑を見る</button>
+        </header>
+
+        <section id="screen-input" class="screen active">
+            <p class="screen-desc">PCの前に集まって、みんなの名前を入力しよう！</p>
+            
+            <div id="player-inputs-container" class="pc-grid-inputs">
+                <div class="player-input-row">
+                    <input type="text" class="player-name-input" placeholder="プレイヤー名 1" required>
+                </div>
+                <div class="player-input-row">
+                    <input type="text" class="player-name-input" placeholder="プレイヤー名 2" required>
+                </div>
+            </div>
+
+            <div class="input-actions">
+                <button id="add-player-btn" class="secondary-btn" type="button">+ プレイヤーを追加</button>
+                <button id="start-fortune-btn" class="primary-btn" type="button">運命を占う！</button>
+            </div>
+        </section>
+
+        <section id="screen-reveal" class="screen">
+            <h2 class="reveal-title">個人の運勢オープン！</h2>
+            <div class="reveal-card-container">
+                <div id="reveal-card" class="reveal-card">
+                    <div class="card-decor">★</div>
+                    <h3 id="reveal-player-name">---</h3>
+                    <div id="reveal-scores" class="reveal-scores-grid">
+                        </div>
+                </div>
+            </div>
+            <p class="tap-hint">【画面のどこでも】クリックして次の人へ ➔</p>
+        </section>
+
+        <section id="screen-total" class="screen">
+            <div class="total-result-wrap">
+                <h2 class="animate-pulse">✨ グループ全体の運命 ✨</h2>
+                
+                <div class="pc-split-layout">
+                    <div class="grand-result-box">
+                        <div id="total-luck-rank" class="luck-rank-display">大吉</div>
+                        <p id="total-luck-text" class="luck-text-statement">あなた達の総合的な結果は大吉です。</p>
+                    </div>
+                    
+                    <div id="group-fortune-breakdown" class="group-breakdown-list">
+                        </div>
+                </div>
+
+                <div class="action-space">
+                    <button id="go-to-breakdown-btn" class="primary-btn">裏側のドラマを見る（答え合わせ）</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-breakdown" class="screen">
+            <h2>📊 運勢の答え合わせ</h2>
+            
+            <div class="pc-split-layout">
+                <div class="left-panel">
+                    <div class="session-summary-card">
+                        <h3>グループ総合平均値</h3>
+                        <div id="group-average-display" class="average-badge">0.0%</div>
+                    </div>
+
+                    <div id="new-trophies-area" class="trophy-alert-box hidden">
+                        <h3>🏆 新たな称号を獲得！</h3>
+                        <div id="new-trophies-list"></div>
+                    </div>
+                </div>
+
+                <div class="analytics-section">
+                    <h3>📈 メンバー貢献度テーブル</h3>
+                    <p class="sub-text">基準値50.0%を境界線として、運勢を大きく動かした順</p>
+                    <div id="contribution-container" class="contribution-list">
+                        </div>
+                </div>
+            </div>
+
+            <div class="action-space">
+                <button id="retry-btn" class="primary-btn retry-large">もう一回やりますか？</button>
+            </div>
+        </section>
+
+        <div id="trophy-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>🏆 獲得称号図鑑 (コレクション)</h2>
+                    <span id="close-modal-btn" class="close-btn">&times;</span>
+                </div>
+                <p class="modal-desc">これまでにみんなで奇跡を起こして獲得した称号の記録です。</p>
+                <div id="trophy-dictionary-grid" class="trophy-grid">
+                    </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
