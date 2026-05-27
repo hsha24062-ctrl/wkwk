@@ -1,47 +1,52 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // 一律の基準値 (50.0%)
-    const BASE_THRESHOLD = 5000; 
+    // 運勢ジャンル定義（カラーコードを付与してグラフと完全同期）
     const FORTUNE_CATEGORIES = [
-        { id: 'love', name: '💘 恋愛運' },
-        { id: 'work', name: '💻 仕事・学業運' },
-        { id: 'money', name: '💰 金運・商売運' },
-        { id: 'health', name: '🍏 健康運' }
+        { id: 'love', name: '💘 恋愛運', color: '#ff5a79', bgColor: 'rgba(255, 90, 121, 0.15)' },
+        { id: 'work', name: '💻 工作・学業', color: '#3b9cff', bgColor: 'rgba(59, 156, 255, 0.15)' },
+        { id: 'money', name: '💰 金運', color: '#f1b400', bgColor: 'rgba(241, 180, 0, 0.15)' },
+                { id: 'health', name: '🍏 健康運', color: '#2ecc71', bgColor: 'rgba(46, 204, 113, 0.15)' }
     ];
 
-    // システムに定義された称号一覧
     const TROPHIES_CONFIG = [
-        { id: 'miracle_group', name: '奇跡の神霊集団', icon: '🌌', desc: 'グループ平均が90%以上達成' },
-        { id: 'lucky_fleet', name: '最強の幸運艦隊', icon: '🚀', desc: 'グループ平均が75%以上達成' },
-        { id: 'synchronicity', name: 'シンクロニシティ', icon: '🔮', desc: '同じ数値(整数部)の人がペア成立' },
-        { id: 'lucky_seven', name: 'ラッキーセブン', icon: '7️⃣', desc: '誰かの個別運勢に77.7%が出現' },
-        { id: 'absolute_god', name: '無の境地 / 絶対神', icon: '👑', desc: '誰かの個別数値が99%超えまたは1%未満' }
+        { id: 'perfect_balance', name: '神の黄金比率', icon: '⚖️', desc: 'どれかの成分が完全に25.0%ジャスト' },
+        { id: 'extreme_bias', name: '極振りのハバネロ', icon: '🌶️', desc: '単一の運勢成分が45%を超えた超偏り型' },
+        { id: 'pure_heart', name: '無欲の聖人', icon: '🕊️', desc: 'グループ全体の運勢総量が極めて低い' },
+        { id: 'fortune_monarch', name: '運気財閥集団', icon: '👑', desc: 'グループの運勢総量が大台を突破' }
     ];
+
+    // メンバーカラー定義（最大8人まで対応）
+    const MEMBER_COLORS = ['#e74c3c', '#3498db', '#f1c40f', '#2ecc71', '#9b59b6', '#1abc9c', '#e67e22', '#34495e'];
 
     let players = [];
     let sessionResults = {
         individual: [],
-        groupAverages: {},
-        overallAverage: 0,
+        groupShares: {}, 
+        totalRawPoints: 0,
         rank: '',
         earnedTrophies: []
     };
     let currentRevealIndex = 0;
+    let inputStepCount = 1;
 
-    // DOM要素の取得
+    // DOM要素
+    const screenWelcome = document.getElementById('screen-welcome');
     const screenInput = document.getElementById('screen-input');
     const screenReveal = document.getElementById('screen-reveal');
     const screenTotal = document.getElementById('screen-total');
     const screenBreakdown = document.getElementById('screen-breakdown');
     
-    const containerInputs = document.getElementById('player-inputs-container');
+    const btnStartApp = document.getElementById('start-app-btn');
+    const txtInputStepLabel = document.getElementById('input-step-label');
+    const inputPlayerName = document.getElementById('player-name-field');
     const btnAddPlayer = document.getElementById('add-player-btn');
     const btnStartFortune = document.getElementById('start-fortune-btn');
     
-    const revealCardContainer = document.querySelector('.reveal-card-container');
     const txtRevealPlayerName = document.getElementById('reveal-player-name');
     const listRevealScores = document.getElementById('reveal-scores');
+    const btnNextPlayer = document.getElementById('next-player-btn');
     
     const labelTotalLuckRank = document.getElementById('total-luck-rank');
+    const labelTotalLuckText = document.getElementById('total-luck-text');
     const listGroupFortuneBreakdown = document.getElementById('group-fortune-breakdown');
     const btnGoToBreakdown = document.getElementById('go-to-breakdown-btn');
     
@@ -56,211 +61,347 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnCloseModal = document.getElementById('close-modal-btn');
     const gridTrophyDictionary = document.getElementById('trophy-dictionary-grid');
 
-    // 称号データの読み書き
+    // ローカルストレージ
     function getUnlockedTrophies() {
-        const data = localStorage.getItem('waiwai_unlocked_trophies');
+        const data = localStorage.getItem('waiwai_composition_trophies');
         return data ? JSON.parse(data) : [];
     }
-
     function saveUnlockedTrophy(trophyId) {
         let unlocked = getUnlockedTrophies();
         if (!unlocked.includes(trophyId)) {
             unlocked.push(trophyId);
-            localStorage.setItem('waiwai_unlocked_trophies', JSON.stringify(unlocked));
+            localStorage.setItem('waiwai_composition_trophies', JSON.stringify(unlocked));
         }
     }
 
-    // ★【修正ポイント】プレイヤー入力欄を正しくグリッド内に追加する処理
-    btnAddPlayer.addEventListener('click', () => {
-        const currentCount = containerInputs.querySelectorAll('.player-input-row').length;
-        
-        // 新しい入力用行ブロックを作成
-        const newRow = document.createElement('div');
-        newRow.className = 'player-input-row';
-        
-        // インプット要素を組み立て
-        const newInput = document.createElement('input');
-        newInput.type = 'text';
-        newInput.className = 'player-name-input';
-        newInput.placeholder = `プレイヤー名 ${currentCount + 1}`;
-        newInput.required = true;
-        
-        // 親要素に結合してスクロール
-        newRow.appendChild(newInput);
-        containerInputs.appendChild(newRow);
-        containerInputs.scrollTop = containerInputs.scrollHeight;
-    });
-
-    // 占いロジックの実行
-    btnStartFortune.addEventListener('click', () => {
-        const inputElements = containerInputs.querySelectorAll('.player-name-input');
+    // 入力画面制御
+    btnStartApp.addEventListener('click', () => {
         players = [];
-        
-        inputElements.forEach(input => {
-            const name = input.value.trim();
-            if (name) players.push(name);
-        });
-
-        if (players.length < 1) {
-            alert('少なくとも1人以上の名前を入力してください！');
-            return;
-        }
-
-        calculateFortunes();
-        navigateToScreen(screenReveal);
-        initiateRevealSequence();
+        inputStepCount = 1;
+        resetInputField();
+        navigateToScreen(screenInput);
     });
 
-    function calculateFortunes() {
+    function resetInputField() {
+        txtInputStepLabel.textContent = `👤 ${inputStepCount}人目の名前`;
+        inputPlayerName.value = `プレイヤー ${inputStepCount}`;
+        inputPlayerName.placeholder = `プレイヤー名 ${inputStepCount}`;
+        
+        if (inputStepCount === 1) {
+            btnStartFortune.classList.add('hidden');
+        } else {
+            btnStartFortune.classList.remove('hidden');
+        }
+        inputPlayerName.focus();
+    }
+
+    btnAddPlayer.addEventListener('click', () => {
+        const name = inputPlayerName.value.trim();
+        if (!name) return alert('名前を入力してください！');
+        players.push(name);
+        inputStepCount++;
+        resetInputField();
+    });
+
+    btnStartFortune.addEventListener('click', () => {
+        const name = inputPlayerName.value.trim();
+        if (!name) return alert('名前を入力してください！');
+        players.push(name);
+
+        runFortuneCompositionLogic();
+        currentRevealIndex = 0;
+        showPlayerFortuneCard();
+        navigateToScreen(screenReveal);
+    });
+
+    // 運勢分配ロジック
+    function runFortuneCompositionLogic() {
         sessionResults.individual = [];
         sessionResults.earnedTrophies = [];
+        sessionResults.totalRawPoints = 0;
 
-        // 1. 各人・各運勢ごとに独立した乱数を生成 (0〜10000)
+        let groupCategorySums = { love: 0, work: 0, money: 0, health: 0 };
+
         players.forEach(name => {
-            let scores = {};
-            let sumScores = 0;
+            let rawScores = {};
+            let playerTotalRaw = 0;
 
             FORTUNE_CATEGORIES.forEach(cat => {
-                const rawValue = Math.floor(Math.random() * 10001); 
-                const percent = rawValue / 100; 
-                
-                scores[cat.id] = {
-                    raw: rawValue,
-                    display: percent.toFixed(1),
-                    isAbove: rawValue >= BASE_THRESHOLD
-                };
-                sumScores += rawValue;
+                const rawVal = Math.floor(Math.random() * 9000) + 1000;
+                rawScores[cat.id] = rawVal;
+                playerTotalRaw += rawVal;
+                groupCategorySums[cat.id] += rawVal;
             });
 
-            const individualAverageRaw = sumScores / FORTUNE_CATEGORIES.length;
+            sessionResults.totalRawPoints += playerTotalRaw;
+
+            let shares = {};
+            FORTUNE_CATEGORIES.forEach(cat => {
+                const pct = (rawScores[cat.id] / playerTotalRaw) * 100;
+                shares[cat.id] = {
+                    percentStr: pct.toFixed(1),
+                    percentNum: pct
+                };
+            });
 
             sessionResults.individual.push({
                 name: name,
-                scores: scores,
-                averageRaw: individualAverageRaw,
-                displayAverage: (individualAverageRaw / 100).toFixed(1),
-                impactFactor: individualAverageRaw - BASE_THRESHOLD 
+                rawScores: rawScores,
+                playerTotalRaw: playerTotalRaw,
+                shares: shares
             });
         });
-
-        // 2. グループ全体の統計値を計算
-        let groupTotalRaw = 0;
-        let categoryTotals = {};
-        FORTUNE_CATEGORIES.forEach(cat => categoryTotals[cat.id] = 0);
-
-        sessionResults.individual.forEach(ind => {
-            groupTotalRaw += ind.averageRaw;
-            FORTUNE_CATEGORIES.forEach(cat => {
-                categoryTotals[cat.id] += ind.scores[cat.id].raw;
-            });
-        });
-
-        const overallAverageRaw = groupTotalRaw / players.length;
-        sessionResults.overallAverage = (overallAverageRaw / 100).toFixed(1);
 
         FORTUNE_CATEGORIES.forEach(cat => {
-            const catAvgRaw = categoryTotals[cat.id] / players.length;
-            sessionResults.groupAverages[cat.id] = (catAvgRaw / 100).toFixed(1);
+            const groupPct = (groupCategorySums[cat.id] / sessionResults.totalRawPoints) * 100;
+            sessionResults.groupShares[cat.id] = {
+                percentStr: groupPct.toFixed(1),
+                percentNum: groupPct
+            };
         });
 
-        // 3. 総合運勢ランクの決定
-        const overallPct = overallAverageRaw / 100;
-        if (overallPct >= 85) sessionResults.rank = '🔥 超大吉';
-        else if (overallPct >= 70) sessionResults.rank = '🔮 大吉';
-        else if (overallPct >= 50) sessionResults.rank = '✨ 中吉';
-        else if (overallPct >= 35) sessionResults.rank = '🍃 小吉';
-        else if (overallPct >= 15) sessionResults.rank = '☁️ 末吉';
-        else sessionResults.rank = '💀 凶';
-
-        // 4. 称号（アチーブメント）の判定
-        evaluateTrophies(overallPct);
-    }
-
-    function evaluateTrophies(overallPct) {
-        if (overallPct >= 90) sessionResults.earnedTrophies.push('miracle_group');
-        else if (overallPct >= 75) sessionResults.earnedTrophies.push('lucky_fleet');
-
-        let seenIntegers = new Set();
-        let pairMatch = false;
+        const averageStrengthPerPlayer = sessionResults.totalRawPoints / players.length;
+        if (averageStrengthPerPlayer >= 28000) sessionResults.rank = '🌌 龍神集結';
+        else if (averageStrengthPerPlayer >= 24000) sessionResults.rank = '⚔️ 開運武家';
+        else if (averageStrengthPerPlayer >= 18000) sessionResults.rank = '🌾 豊作安泰';
+        else if (averageStrengthPerPlayer >= 12000) sessionResults.rank = '☁️ 平穏無事';
+        else sessionResults.rank = '🍂 厄除祈願';
 
         sessionResults.individual.forEach(ind => {
-            const integerPart = Math.floor(ind.averageRaw / 100);
-            if (seenIntegers.has(integerPart)) {
-                pairMatch = true;
-            }
-            seenIntegers.add(integerPart);
-
             FORTUNE_CATEGORIES.forEach(cat => {
-                if (ind.scores[cat.id].display === '77.7') {
-                    sessionResults.earnedTrophies.push('lucky_seven');
-                }
-                const val = parseFloat(ind.scores[cat.id].display);
-                if (val >= 99.0 || val <= 1.0) {
-                    sessionResults.earnedTrophies.push('absolute_god');
-                }
+                if (ind.shares[cat.id].percentStr === '25.0') sessionResults.earnedTrophies.push('perfect_balance');
+                if (ind.shares[cat.id].percentNum > 45.0) sessionResults.earnedTrophies.push('extreme_bias');
             });
         });
-
-        if (pairMatch) {
-            sessionResults.earnedTrophies.push('synchronicity');
-        }
+        if (sessionResults.totalRawPoints > players.length * 26000) sessionResults.earnedTrophies.push('fortune_monarch');
+        if (sessionResults.totalRawPoints < players.length * 14000) sessionResults.earnedTrophies.push('pure_heart');
 
         sessionResults.earnedTrophies = [...new Set(sessionResults.earnedTrophies)];
-        sessionResults.earnedTrophies.forEach(tId => saveUnlockedTrophy(tId));
+        sessionResults.earnedTrophies.forEach(id => saveUnlockedTrophy(id));
     }
 
-    // 個人開示アニメーションのハンドリング
-    function initiateRevealSequence() {
-        currentRevealIndex = 0;
-        renderCurrentPlayerReveal();
+    // 🍩 4ジャンル用の100%ドーナツ型チャート描画（項目名・％の黒文字追加版）
+    function drawPieChartCore(canvasId, sharesData, centerLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const radius = Math.min(width, height) * 0.33; // テキスト幅確保のため半径を縮小
+
+        ctx.clearRect(0, 0, width, height);
+        let currentAngle = -Math.PI / 2;
+
+        // 1. スライスの描画
+        FORTUNE_CATEGORIES.forEach(cat => {
+            const shareRatio = sharesData[cat.id].percentNum / 100;
+            const sliceAngle = Math.PI * 2 * shareRatio;
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+            ctx.closePath();
+
+            ctx.fillStyle = cat.color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            currentAngle += sliceAngle;
+        });
+
+        // 2. 項目名と%の黒文字テキストを描画
+        currentAngle = -Math.PI / 2;
+        FORTUNE_CATEGORIES.forEach(cat => {
+            const shareObj = sharesData[cat.id];
+            const sliceAngle = Math.PI * 2 * (shareObj.percentNum / 100);
+            
+            const middleAngle = currentAngle + sliceAngle / 2;
+            const textDistance = radius * 0.68; // 扇形内のやや外寄り
+            const textX = centerX + Math.cos(middleAngle) * textDistance;
+            const textY = centerY + Math.sin(middleAngle) * textDistance;
+
+            if (shareObj.percentNum > 4) {
+                ctx.save();
+                ctx.fillStyle = '#2b2b2b'; // 読みやすいダークグレー（黒）に変更
+                // 下地との境界をハッキリさせるため、白いぼかし影を適用
+                ctx.shadowColor = '#ffffff';
+                ctx.shadowBlur = 5;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 1行目: ジャンル名（絵文字を外した純粋なテキストのみに加工も可能ですが、そのまま表示）
+                ctx.font = 'bold 11px sans-serif';
+                // 表示名が長いのでアイコン部分のみ・名前のみなど調整可能ですが、そのまま描画
+                const shortName = cat.name.replace(/^[^\s]+\s/, ''); // 絵文字を抜いた名前
+                ctx.fillText(shortName, textX, textY - 6);
+                
+                // 2行目: パーセンテージ
+                ctx.font = 'bold 10px sans-serif';
+                ctx.fillText(`${shareObj.percentNum.toFixed(1)}%`, textX, textY + 7);
+                ctx.restore();
+            }
+
+            currentAngle += sliceAngle;
+        });
+
+        // 3. 中央の白抜き
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#c9a063';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = 'bold 13px serif';
+        ctx.fillStyle = '#2b2b2b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(centerLabel, centerX, centerY);
     }
 
-    function renderCurrentPlayerReveal() {
+    // 🍩 各プレイヤーのシェア分配円グラフ（黒文字テキスト版）
+    function drawFlexiblePieChart(canvasId, dataset, centerLabel) {
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const radius = Math.min(width, height) * 0.33;
+
+        ctx.clearRect(0, 0, width, height);
+        let currentAngle = -Math.PI / 2;
+
+        // 1. スライスの描画
+        dataset.forEach(item => {
+            const sliceAngle = Math.PI * 2 * (item.value / 100);
+
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+            ctx.closePath();
+
+            ctx.fillStyle = item.color;
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            currentAngle += sliceAngle;
+        });
+
+        // 2. メンバー名と％の黒文字テキストを描画
+        currentAngle = -Math.PI / 2;
+        dataset.forEach(item => {
+            const sliceAngle = Math.PI * 2 * (item.value / 100);
+            const middleAngle = currentAngle + sliceAngle / 2;
+            const textDistance = radius * 0.68;
+            const textX = centerX + Math.cos(middleAngle) * textDistance;
+            const textY = centerY + Math.sin(middleAngle) * textDistance;
+
+            if (item.value > 4) {
+                ctx.save();
+                ctx.fillStyle = '#2b2b2b'; // 黒に変更！
+                ctx.shadowColor = '#ffffff'; // 白のふちぼかし影
+                ctx.shadowBlur = 5;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                
+                // 1行目: プレイヤー名
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(item.label, textX, textY - 6);
+                
+                // 2行目: パーセンテージ
+                ctx.font = 'bold 10px sans-serif';
+                ctx.fillText(`${item.value.toFixed(1)}%`, textX, textY + 7);
+                ctx.restore();
+            }
+
+            currentAngle += sliceAngle;
+        });
+
+        // 3. 真ん中の白抜きドーナツホール
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.strokeStyle = '#c9a063';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = 'bold 12px serif';
+        ctx.fillStyle = '#2b2b2b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(centerLabel, centerX, centerY);
+    }
+
+    // 個人結果表示
+    function showPlayerFortuneCard() {
         const currentData = sessionResults.individual[currentRevealIndex];
         txtRevealPlayerName.textContent = currentData.name;
         
         listRevealScores.innerHTML = '';
         FORTUNE_CATEGORIES.forEach(cat => {
-            const scoreObj = currentData.scores[cat.id];
+            const shareObj = currentData.shares[cat.id];
+            const pctStr = shareObj.percentStr; 
+
             const div = document.createElement('div');
-            div.className = 'fortune-score-item';
+            div.className = `fortune-score-item border-${cat.id}`;
+            div.style.background = `linear-gradient(to right, ${cat.bgColor} 0%, ${cat.bgColor} ${pctStr}%, #ffffff ${pctStr}%, #ffffff 100%)`;
+
             div.innerHTML = `
                 <span class="fortune-label">${cat.name}</span>
-                <span class="fortune-value" style="color: ${scoreObj.isAbove ? '#00875a' : '#b78103'}">
-                    ${scoreObj.display}%
+                <span class="fortune-value" style="color: ${cat.color}">
+                    ${pctStr}%
                 </span>
             `;
             listRevealScores.appendChild(div);
         });
+
+        drawPieChartCore('individual-pie-chart', currentData.shares, '運勢比率');
+
+        if (currentRevealIndex === sessionResults.individual.length - 1) {
+            btnNextPlayer.textContent = 'グループ全体の総合配分を見る ➔';
+        } else {
+            btnNextPlayer.textContent = '次の人の運勢を見る ➔';
+        }
     }
 
-    revealCardContainer.addEventListener('click', () => {
+    btnNextPlayer.addEventListener('click', () => {
         currentRevealIndex++;
         if (currentRevealIndex < sessionResults.individual.length) {
-            renderCurrentPlayerReveal();
+            showPlayerFortuneCard();
         } else {
-            renderGrandTotalScreen();
+            renderTotalScreen();
             navigateToScreen(screenTotal);
         }
     });
 
-    // 総合結果画面の描写
-    function renderGrandTotalScreen() {
+    // グループ総合画面展開
+    function renderTotalScreen() {
         labelTotalLuckRank.textContent = sessionResults.rank;
-        document.getElementById('total-luck-text').textContent = `あなた達の総合的な結果は【${sessionResults.rank.split(' ')[1] || sessionResults.rank}】です。`;
+        const pureRankName = sessionResults.rank.split(' ')[1] || sessionResults.rank;
+        labelTotalLuckText.textContent = `このグループの集合バランスは【${pureRankName}】です！`;
 
         listGroupFortuneBreakdown.innerHTML = '';
         FORTUNE_CATEGORIES.forEach(cat => {
             const row = document.createElement('div');
             row.className = 'group-fortune-row';
             row.innerHTML = `
-                <span>みんなの ${cat.name}</span>
-                <span style="font-family:monospace; font-size:1.3rem;">
-                    ${sessionResults.groupAverages[cat.id]}%
-                </span>
+                <span>みんなの ${cat.name} 比率</span>
+                <span style="color: ${cat.color}">${sessionResults.groupShares[cat.id].percentStr}%</span>
             `;
             listGroupFortuneBreakdown.appendChild(row);
         });
+
+        drawPieChartCore('group-total-pie-chart', sessionResults.groupShares, '全員の総和');
     }
 
     btnGoToBreakdown.addEventListener('click', () => {
@@ -268,23 +409,50 @@ document.addEventListener('DOMContentLoaded', () => {
         navigateToScreen(screenBreakdown);
     });
 
-    // 答え合わせ画面の描写
+    // 答え合わせ：データマッピング
     function renderBreakdownScreen() {
-        labelGroupAverageDisplay.textContent = `${sessionResults.overallAverage}%`;
+        labelGroupAverageDisplay.textContent = sessionResults.totalRawPoints.toLocaleString();
         containerContribution.innerHTML = '';
 
-        const sortedData = [...sessionResults.individual].sort((a, b) => b.impactFactor - a.impactFactor);
+        const flatBaseline = 100 / players.length;
+        let contributionData = [];
+        let pieDataset = [];
 
-        sortedData.forEach(ind => {
-            const isPositive = ind.impactFactor >= 0;
-            const diffPct = (Math.abs(ind.impactFactor) / 100).toFixed(1);
+        sessionResults.individual.forEach((ind, index) => {
+            const personalShare = (ind.playerTotalRaw / sessionResults.totalRawPoints) * 100;
+            const deviation = personalShare - flatBaseline;
+            const color = MEMBER_COLORS[index % MEMBER_COLORS.length];
+
+            contributionData.push({
+                name: ind.name,
+                shareStr: personalShare.toFixed(1),
+                shareNum: personalShare,
+                deviation: deviation,
+                absDeviation: Math.abs(deviation),
+                color: color
+            });
+
+            pieDataset.push({
+                label: ind.name,
+                value: personalShare,
+                color: color
+            });
+        });
+
+        drawFlexiblePieChart('member-share-pie-chart', pieDataset, '総量シェア');
+
+        contributionData.sort((a, b) => b.absDeviation - a.absDeviation);
+
+        contributionData.forEach(item => {
+            const isPositive = item.deviation >= 0;
+            const diffText = Math.abs(item.deviation).toFixed(1);
             
             const card = document.createElement('div');
             card.className = 'contribution-card';
             card.innerHTML = `
-                <span class="contrib-name">${ind.name}</span>
-                <span class="contrib-impact ${isPositive ? 'impact-up' : 'impact-down'}">
-                    ${isPositive ? '📈 基準値を引き上げ (+' + diffPct + '%)' : '📉 基準値を下回り (-' + diffPct + '%)'}
+                <span><span style="display:inline-block; width:12px; height:12px; background:${item.color}; margin-right:6px; border-radius:2px;"></span><strong>${item.name}</strong> (${item.shareStr}%)</span>
+                <span class="${isPositive ? 'impact-up' : 'impact-down'}">
+                    ${isPositive ? `📈 貢献 (+${diffText}%)` : `📉 凹み (-${diffText}%)`}
                 </span>
             `;
             containerContribution.appendChild(card);
@@ -293,8 +461,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sessionResults.earnedTrophies.length > 0) {
             areaNewTrophies.classList.remove('hidden');
             listNewTrophies.innerHTML = '';
-            sessionResults.earnedTrophies.forEach(tId => {
-                const conf = TROPHIES_CONFIG.find(t => t.id === tId);
+            sessionResults.earnedTrophies.forEach(id => {
+                const conf = TROPHIES_CONFIG.find(t => t.id === id);
                 if (conf) {
                     const span = document.createElement('span');
                     span.className = 'badge-earned';
@@ -307,49 +475,29 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // リトライ処理（入力欄をデフォルトの2名分に戻す初期化処理を追加）
     btnRetry.addEventListener('click', () => {
-        containerInputs.innerHTML = `
-            <div class="player-input-row">
-                <input type="text" class="player-name-input" placeholder="プレイヤー名 1" required>
-            </div>
-            <div class="player-input-row">
-                <input type="text" class="player-name-input" placeholder="プレイヤー名 2" required>
-            </div>
-        `;
-        navigateToScreen(screenInput);
+        navigateToScreen(screenWelcome);
     });
 
-    // 図鑑モーダル開閉
     btnViewTrophy.addEventListener('click', () => {
-        renderTrophyDictionary();
-        modalTrophy.classList.add('active');
-    });
-
-    btnCloseModal.addEventListener('click', () => {
-        modalTrophy.classList.remove('active');
-    });
-
-    modalTrophy.addEventListener('click', (e) => {
-        if (e.target === modalTrophy) modalTrophy.classList.remove('active');
-    });
-
-    function renderTrophyDictionary() {
         const unlocked = getUnlockedTrophies();
         gridTrophyDictionary.innerHTML = '';
-
         TROPHIES_CONFIG.forEach(t => {
             const isUnlocked = unlocked.includes(t.id);
             const card = document.createElement('div');
             card.className = `trophy-item-card ${isUnlocked ? '' : 'locked'}`;
             card.innerHTML = `
                 <div class="trophy-icon">${isUnlocked ? t.icon : '🔒'}</div>
-                <div class="trophy-name">${isUnlocked ? t.name : '未獲得の称号'}</div>
+                <div class="trophy-name">${isUnlocked ? t.name : '？？？？'}</div>
                 <div class="trophy-condition">${t.desc}</div>
             `;
             gridTrophyDictionary.appendChild(card);
         });
-    }
+        modalTrophy.classList.add('active');
+    });
+
+    btnCloseModal.addEventListener('click', () => modalTrophy.classList.remove('active'));
+    modalTrophy.addEventListener('click', (e) => { if (e.target === modalTrophy) modalTrophy.classList.remove('active'); });
 
     function navigateToScreen(targetScreen) {
         document.querySelectorAll('.screen').forEach(scr => scr.classList.remove('active'));

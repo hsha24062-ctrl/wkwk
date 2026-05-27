@@ -3,75 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>みんなでワイワイおみくじアプリ (PC版)</title>
+    <title>みんなでワイワイおみくじアプリ (成分分配・シェア貢献版)</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="app-container">
+        
         <header>
             <h1>🔮 ワイワイおみくじ <span class="pc-badge">FOR PC</span></h1>
-            <button id="view-trophy-btn" class="icon-btn">🏆 獲得称号図鑑を見る</button>
+            <button id="view-trophy-btn" class="icon-btn">🏆 獲得称号図鑑</button>
         </header>
 
-        <section id="screen-input" class="screen active">
-            <p class="screen-desc">PCの前に集まって、みんなの名前を入力しよう！</p>
+        <section id="screen-welcome" class="screen active">
+            <div class="welcome-layout">
+                <div class="welcome-logo">🔮</div>
+                <h2 class="welcome-title">みんなでワイワイおみくじ</h2>
+                <p class="screen-desc">ひとつの画面を囲んで、みんなの運勢のバランスとグループの絆を占おう！</p>
+                <button id="start-app-btn" class="large-menu-btn btn-start">🎮 スタート</button>
+            </div>
+        </section>
+
+        <section id="screen-input" class="screen">
+            <p class="screen-desc">参加する人の名前を順番に入力してください。</p>
             
-            <div id="player-inputs-container" class="pc-grid-inputs">
-                <div class="player-input-row">
-                    <input type="text" class="player-name-input" placeholder="プレイヤー名 1" required>
-                </div>
-                <div class="player-input-row">
-                    <input type="text" class="player-name-input" placeholder="プレイヤー名 2" required>
-                </div>
+            <div class="single-input-box">
+                <label id="input-step-label" class="input-step-label">👤 1人目の名前</label>
+                <input type="text" id="player-name-field" class="player-name-input" required>
             </div>
 
             <div class="input-actions">
-                <button id="add-player-btn" class="secondary-btn" type="button">+ プレイヤーを追加</button>
-                <button id="start-fortune-btn" class="primary-btn" type="button">運命を占う！</button>
+                <button id="add-player-btn" class="secondary-btn" type="button">もう一人います ➔</button>
+                <button id="start-fortune-btn" class="primary-btn hidden" type="button">🔮 運命を占う！</button>
             </div>
         </section>
 
         <section id="screen-reveal" class="screen">
-            <h2 class="reveal-title">個人の運勢オープン！</h2>
-            <div class="reveal-card-container">
-                <div id="reveal-card" class="reveal-card">
-                    <div class="card-decor">★</div>
-                    <h3 id="reveal-player-name">---</h3>
-                    <div id="reveal-scores" class="reveal-scores-grid">
+            <h2 class="reveal-title">個人の運勢成分オープン！</h2>
+            
+            <div class="pc-vertical-stack-layout">
+                <div class="omikuji-strip-card">
+                    <div class="omikuji-strip-header">
+                        <div class="omikuji-strip-meta">運勢比率（合計100%）</div>
+                        <h3 id="reveal-player-name">---</h3>
+                    </div>
+                    <div id="reveal-scores" class="reveal-scores-strip-list">
                         </div>
                 </div>
+
+                <div class="chart-container">
+                    <canvas id="individual-pie-chart" width="360" height="360"></canvas>
+                </div>
             </div>
-            <p class="tap-hint">【画面のどこでも】クリックして次の人へ ➔</p>
+
+            <div class="action-space">
+                <button id="next-player-btn" class="primary-btn">次の人の運勢を見る ➔</button>
+            </div>
         </section>
 
         <section id="screen-total" class="screen">
-            <div class="total-result-wrap">
-                <h2 class="animate-pulse">✨ グループ全体の運命 ✨</h2>
+            <h2 class="animate-pulse">✨ グループ全体の運勢バランス ✨</h2>
+            
+            <div class="pc-split-layout">
+                <div class="grand-result-box">
+                    <div id="total-luck-rank" class="luck-rank-display">--</div>
+                    <p id="total-luck-text" class="luck-text-statement">あなた達の総合的な結果です。</p>
+                </div>
                 
-                <div class="pc-split-layout">
-                    <div class="grand-result-box">
-                        <div id="total-luck-rank" class="luck-rank-display">大吉</div>
-                        <p id="total-luck-text" class="luck-text-statement">あなた達の総合的な結果は大吉です。</p>
+                <div id="group-fortune-breakdown" class="group-breakdown-list">
                     </div>
-                    
-                    <div id="group-fortune-breakdown" class="group-breakdown-list">
-                        </div>
-                </div>
+            </div>
 
-                <div class="action-space">
-                    <button id="go-to-breakdown-btn" class="primary-btn">裏側のドラマを見る（答え合わせ）</button>
-                </div>
+            <h3 class="section-sub-title">📊 グループ全体の運勢シェア（総合比率）</h3>
+            <div class="group-chart-large-container">
+                <canvas id="group-total-pie-chart" width="360" height="360"></canvas>
+            </div>
+
+            <div class="action-space">
+                <button id="go-to-breakdown-btn" class="primary-btn">裏側のドラマを見る（答え合わせ）</button>
             </div>
         </section>
 
         <section id="screen-breakdown" class="screen">
-            <h2>📊 運勢の答え合わせ</h2>
+            <h2>📊 運勢のシェア・答え合わせ</h2>
             
             <div class="pc-split-layout">
                 <div class="left-panel">
                     <div class="session-summary-card">
-                        <h3>グループ総合平均値</h3>
-                        <div id="group-average-display" class="average-badge">0.0%</div>
+                        <h3>グループ運勢総量</h3>
+                        <div id="group-average-display" class="average-badge">0</div>
+                        <p class="sub-text">メンバー全員が引き当てた全運勢値の合計</p>
+                    </div>
+
+                    <div class="member-chart-box">
+                        <h4 class="member-chart-title">👑 運勢の総量占有率</h4>
+                        <div class="member-chart-container">
+                            <canvas id="member-share-pie-chart" width="280" height="280"></canvas>
+                        </div>
                     </div>
 
                     <div id="new-trophies-area" class="trophy-alert-box hidden">
@@ -81,29 +108,32 @@
                 </div>
 
                 <div class="analytics-section">
-                    <h3>📈 メンバー貢献度テーブル</h3>
-                    <p class="sub-text">基準値50.0%を境界線として、運勢を大きく動かした順</p>
+                    <h3>📈 メンバーの運勢占有（シェア）比率</h3>
+                    <p class="sub-text">グループの総和に対し、各自の運合計が占める割合（均等値からの乖離順）</p>
                     <div id="contribution-container" class="contribution-list">
                         </div>
                 </div>
             </div>
 
             <div class="action-space">
-                <button id="retry-btn" class="primary-btn retry-large">もう一回やりますか？</button>
+                <button id="retry-btn" class="primary-btn retry-large">トップに戻る</button>
             </div>
         </section>
 
         <div id="trophy-modal" class="modal">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2>🏆 獲得称号図鑑 (コレクション)</h2>
+                    <h2>🏆 獲得称号図鑑</h2>
                     <span id="close-modal-btn" class="close-btn">&times;</span>
                 </div>
-                <p class="modal-desc">これまでにみんなで奇跡を起こして獲得した称号の記録です。</p>
+                <p class="modal-desc">これまでにみんなで獲得した称号の記録です。</p>
                 <div id="trophy-dictionary-grid" class="trophy-grid">
                     </div>
             </div>
         </div>
+
     </div>
+
+    <script src="script.js"></script>
 </body>
 </html>
